@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMockValleyApi } from './harness'
-import { cityHour, cityTime, createFormatterCache, createWorldClock, dayOffset, dayOffsetLabel, findCity, isDaytime, offsetLabel } from '../src/worldClock'
+import { CITIES, cityFor, cityHour, cityId, cityTime, createFormatterCache, createWorldClock, dayOffset, dayOffsetLabel, findCity, isDaytime, offsetLabel } from '../src/worldClock'
 import { initLocalization } from '../src/localization'
 
 afterEach(() => { vi.restoreAllMocks() })
@@ -98,6 +98,11 @@ describe('world clock owner', () => {
     world.cityTime('Europe/Zurich', new Date(), true, 'de-CH')
     world.cityTime('Europe/Zurich', new Date(), false, 'en-GB')
     expect(builds).toHaveBeenCalledTimes(5)
+  })
+
+  it('looks up every city ID and zone like a first-match scan of the city list', () => {
+    const scan = (id: string) => CITIES.find(city => cityId(city) === id) ?? CITIES.find(city => city.tz === id)
+    for (const id of new Set([...CITIES.map(cityId), ...CITIES.map(city => city.tz), 'Mars/Olympus', ''])) expect(cityFor(id)).toBe(scan(id))
   })
 
   it('matches canonical IDs, accents and aliases while retaining distinct same-zone cities', () => {

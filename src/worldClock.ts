@@ -5,10 +5,20 @@ import { readStringList } from './preferences'
 export function createFormatterCache(capacity = 256) {
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 256) throw new RangeError('Invalid formatter cache capacity')
   const entries = new Map<string, Intl.DateTimeFormat>()
+  const canonical = new Map<string, string>()
   return {
     get size(): number { return entries.size },
     get(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-      const key = JSON.stringify([Intl.getCanonicalLocales(locale), Object.entries(options).filter(([, value]) => value !== undefined).sort(([a], [b]) => a.localeCompare(b))])
+      let key = canonical.get(locale)
+      if (key === undefined) {
+        key = JSON.stringify(Intl.getCanonicalLocales(locale))
+        if (canonical.size >= capacity) canonical.clear()
+        canonical.set(locale, key)
+      }
+      for (const name of Object.keys(options).sort()) {
+        const value = options[name as keyof Intl.DateTimeFormatOptions]
+        if (value !== undefined) key += `|${name}=${String(value)}`
+      }
       let formatter = entries.get(key)
       if (formatter) entries.delete(key)
       else formatter = new Intl.DateTimeFormat(locale, options)
@@ -20,6 +30,8 @@ export function createFormatterCache(capacity = 256) {
 }
 
 const formatters = createFormatterCache()
+
+export const formatDate = (date: Date, locale: string, options: Intl.DateTimeFormatOptions): string => formatters.get(locale, options).format(date)
 
 // ---- Famous cities (curated; IANA time zones) ------------------------------
 export interface City {
@@ -148,7 +160,10 @@ export const CITIES: City[] = [
   { name: 'Guam', tz: 'Pacific/Guam' }
 ]
 export const cityId = (city: City): string => city.id ?? city.tz
-export const cityFor = (id: string): City | undefined => CITIES.find((city) => cityId(city) === id) ?? CITIES.find((city) => city.tz === id)
+const CITY_BY_ID = new Map<string, City>()
+for (const city of [...CITIES].reverse()) CITY_BY_ID.set(city.tz, city)
+for (const city of [...CITIES].reverse()) CITY_BY_ID.set(cityId(city), city)
+export const cityFor = (id: string): City | undefined => CITY_BY_ID.get(id)
 export const cityZone = (id: string): string => cityFor(id)?.tz ?? id
 export const normalizeCityTerm = (value: string): string => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export const cityMatches = (city: City, query: string): boolean => {

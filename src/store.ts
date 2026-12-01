@@ -22,6 +22,8 @@ export interface ClockStore {
   setApi(api: ValleyPluginApi): void
   subscribe(fn: () => void): () => void
   notify(): void
+  /** Counts `notify()` calls, so a view can skip work between store changes. */
+  readonly revision: number
   state: {
     mode: Mode
     selectedTimer: string | null
@@ -182,7 +184,8 @@ function createStore(api: ValleyPluginApi): ClockStore {
   const isDigital = (_surface: 'stopwatch'): boolean =>
     apiRef.settings.get().stopwatchDisplay === 'digital'
 
-  const notify = (): void => listeners.forEach((l) => l())
+  let revision = 0
+  const notify = (): void => { revision++; listeners.forEach((l) => l()) }
 
   // Switching a view off while its tab is open would leave the panel on a tab
   // that no longer has a button — and keep its animation loop running.
@@ -224,6 +227,7 @@ function createStore(api: ValleyPluginApi): ClockStore {
       return () => listeners.delete(fn)
     },
     notify,
+    get revision() { return revision },
     state,
     pomoConfig: pomodoro.config,
     pomoProfiles: () => pomodoro.profiles,

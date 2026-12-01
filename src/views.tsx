@@ -3,7 +3,7 @@ import { uiText } from './localization'
 import { observeShown, whileVisible } from './visibility'
 import type { ClockStore } from './store'
 import { type AlarmSoundId, type SoundPlayback } from './sounds'
-import { CITIES, cityId, cityName, cityMatches, cityTime, isDaytime, dayOffsetLabel, offsetLabel } from './worldClock'
+import { CITIES, cityId, cityName, formatDate, cityMatches, cityTime, isDaytime, dayOffsetLabel, offsetLabel } from './worldClock'
 import { orderedWeekdays, repeatLabel, type ClockAlarm } from './alarms'
 import { fmtStopwatch } from './stopwatch'
 import { fmtCountdown, parseDuration, type ClockTimer } from './timers'
@@ -312,13 +312,16 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
   }
 
   // ---- Clock tab (analog face on top, world clock list below) ------------
+  let dateLine = { key: '', text: '' }
   function renderClock(
     showSeconds: boolean,
     twelveHour: boolean,
     showWorld: boolean
   ): ReturnType<typeof h> {
     const d = new Date()
-    const date = d.toLocaleDateString(api.ui.language(), { weekday: 'long', month: 'long', day: 'numeric' })
+    const dateKey = `${api.ui.language()}|${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    if (dateLine.key !== dateKey) dateLine = { key: dateKey, text: formatDate(d, api.ui.language(), { weekday: 'long', month: 'long', day: 'numeric' }) }
+    const date = dateLine.text
     const time = fmtWallTime(d, showSeconds, twelveHour)
     return h(
       'div',
@@ -357,7 +360,11 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
    * rows below rather than pushing them down — the compact instance sits in the
    * Clock tab's header, where a reflow would shove the whole world list.
    */
-  const WorldSearch = ({ compact }: { compact?: boolean }): ReturnType<typeof h> => {
+  // The world list and city search show minute-resolution times, so between store changes they render once a minute,
+  // not on every 100 ms face tick: `revision`, `minute` and `language` are their only inputs besides the store.
+  type MinuteProps = { revision: number; minute: number; language: string }
+  const minuteProps = (): MinuteProps => ({ revision: store.revision, minute: Math.floor(Date.now() / 60_000), language: api.ui.language() })
+  const WorldSearch = React.memo(({ compact }: { compact?: boolean } & MinuteProps): ReturnType<typeof h> => {
     const [query, setQuery] = React.useState('')
     const [open, setOpen] = React.useState(false)
     const q = query.trim()
@@ -433,9 +440,9 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
               )
         )
     )
-  }
+  })
   const worldAddSelect = (compact = false): ReturnType<typeof h> =>
-    h(WorldSearch, { key: compact ? 'compact' : 'full', compact })
+    h(WorldSearch, { key: compact ? 'compact' : 'full', compact, ...minuteProps() })
 
   // Lucide-shaped marks for the world rows, so the list reads like the rest of
   // the app rather than like pasted text glyphs.
@@ -538,7 +545,7 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
       removable && iconBtn(uiText('auto.b8c425a1937d', { p0: cityName(tz) }), closeIcon(), () => void store.worldRemove(tz))
     )
   }
-  const worldList = (drag: boolean, removable = true): ReturnType<typeof h> => {
+  const WorldList = React.memo(({ drag, removable }: { drag: boolean; removable: boolean } & MinuteProps): ReturnType<typeof h> => {
     const now = new Date()
     return store.state.worldCities.length === 0
       ? h('div', { className: 'clock-empty' }, uiText('auto.cc44fe66b283'))
@@ -547,7 +554,8 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
           { className: 'clock-list clock-list--flush' },
           ...store.state.worldCities.map((tz, i) => worldRow(tz, i, now, drag, removable))
         )
-  }
+  })
+  const worldList = (drag: boolean, removable = true): ReturnType<typeof h> => h(WorldList, { drag, removable, ...minuteProps() })
 
   // ---- Alarm tab ---------------------------------------------------------
   // Localised at call time: the language can change without a re-register.
@@ -1267,23 +1275,16 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
   const useHostState = (): { weekStart: string; timeFormat: '24h' | '12h' } =>
     React.useSyncExternalStore(api.subscribe, api.getState, api.getState)
 
-  const Panel = (): ReturnType<typeof h> => {
-    const s = api.settings.get()
-    const panel = React.useRef<HTMLDivElement>(null)
-    useStore(panel)
-    React.useEffect(() => {
-      if (store.state.mode !== 'alarm') return
-      void store.refreshSounds()
-      return whileVisible(() => { void store.refreshSounds() }, 3000, panel.current)
-    }, [store.state.mode])
-    const { weekStart, timeFormat } = useHostState()
-    const showSeconds = s.seconds !== false
-    const twelveHour = timeFormat === '12h'
-    // The store coerces the mode when a view is switched off, but a `clock:mode`
-    // command can still name a hidden tab — resolve here too.
-    const modes = orderedModes(visibleModes(s), store.state.tabOrder)
-    const mode = modes.includes(store.state.mode) ? store.state.mode : 'clock'
-
+  const TAB_LABEL: Record<Mode, () => string> = {
+    clock: () => uiText('auto.04f6b3ea183e'),
+    alarm: () => uiText('auto.25f8c55de811'),
+    stopwatch: () => uiText('auto.15bd6cc6511c'),
+    timer: () => uiText('auto.9d9cec22f36f'),
+    pomodoro: () => uiText('auto.212e4618d030')
+  }
+  // The tab strip changes only with the store (mode, order, drag state) or the language, never with the face tick.
+  const TabStrip = React.memo(({ mode, order }: { mode: Mode; order: string; revision: number; language: string }): ReturnType<typeof h> => {
+    const modes = order.split(' ') as Mode[]
     // The strip reorders by drag, like the world list and the app's own rails:
     // no grip glyph — a 26px icon button *is* the handle.
     const endTabDrag = (): void => {
@@ -1339,6 +1340,29 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
         tabIcon[key]()
       )
     }
+    return h(
+      'div',
+      { role: 'tablist', 'aria-label': uiText('auto.3286a93a040f'), className: 'clock-tabs' },
+      ...modes.map((m, i) => seg(m, TAB_LABEL[m](), i))
+    )
+  })
+
+  const Panel = (): ReturnType<typeof h> => {
+    const s = api.settings.get()
+    const panel = React.useRef<HTMLDivElement>(null)
+    useStore(panel)
+    React.useEffect(() => {
+      if (store.state.mode !== 'alarm') return
+      void store.refreshSounds()
+      return whileVisible(() => { void store.refreshSounds() }, 3000, panel.current)
+    }, [store.state.mode])
+    const { weekStart, timeFormat } = useHostState()
+    const showSeconds = s.seconds !== false
+    const twelveHour = timeFormat === '12h'
+    // The store coerces the mode when a view is switched off, but a `clock:mode`
+    // command can still name a hidden tab — resolve here too.
+    const modes = orderedModes(visibleModes(s), store.state.tabOrder)
+    const mode = modes.includes(store.state.mode) ? store.state.mode : 'clock'
 
     let body: ReturnType<typeof h>
     switch (mode) {
@@ -1358,24 +1382,11 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
         body = renderClock(showSeconds, twelveHour, viewEnabled('world', s))
     }
 
-    const TAB_LABEL: Record<Mode, () => string> = {
-      clock: () => uiText('auto.04f6b3ea183e'),
-      alarm: () => uiText('auto.25f8c55de811'),
-      stopwatch: () => uiText('auto.15bd6cc6511c'),
-      timer: () => uiText('auto.9d9cec22f36f'),
-      pomodoro: () => uiText('auto.212e4618d030')
-    }
-
     return h(
       'div',
       { className: 'clock-panel', ref: panel },
       // A single remaining tab is no choice at all — drop the strip entirely.
-      modes.length > 1 &&
-        h(
-          'div',
-          { key: 'tabs', role: 'tablist', 'aria-label': uiText('auto.3286a93a040f'), className: 'clock-tabs' },
-          ...modes.map((m, i) => seg(m, TAB_LABEL[m](), i))
-        ),
+      modes.length > 1 && h(TabStrip, { key: 'tabs', mode, order: modes.join(' '), revision: store.revision, language: api.ui.language() }),
       h('div', { className: 'clock-body' }, body)
     )
   }

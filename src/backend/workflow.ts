@@ -2,7 +2,7 @@ import type { PluginBackendApi } from '@valley/plugin-sdk'
 import { registerWorkflowContribution, type WorkflowContributionContract } from '@valley/plugin-sdk/workflow'
 import { createClockOwner, type ClockMutation } from './clockOwner'
 import type { ClockAlarm } from '../alarms'
-import config from '../../config.json'
+import { runtime } from '../../config.json'
 
 export function registerClockWorkflow(api: PluginBackendApi): () => Promise<void> {
   const commands = new Map<string, Parameters<PluginBackendApi['rpc']['handleOperation']>[1]>()
@@ -27,7 +27,7 @@ export function registerClockWorkflow(api: PluginBackendApi): () => Promise<void
     }),
     api.rpc.handle('clock.mutate', payload => owner.mutate(payload as ClockMutation))
   ]
-  const contribution = registerWorkflowContribution(api, (config.runtime.services[0] as unknown as { metadata: { workflow: WorkflowContributionContract } }).metadata.workflow, async ({ nodeTypeId, parameters }, context) => {
+  const contribution = registerWorkflowContribution(api, (runtime.services[0] as unknown as { metadata: { workflow: WorkflowContributionContract } }).metadata.workflow, async ({ nodeTypeId, parameters }, context) => {
     context.cancellation.throwIfAborted()
     const bindings: Record<string, { method: string; request: { constants?: Record<string, unknown>; inputProperty?: string } }> = {
   "snapshot": {
