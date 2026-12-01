@@ -234,15 +234,6 @@ export function createClockViews(api: ValleyPluginApi, store: ClockStore) {
       ...children
     )
 
-  // Digital readout — Valley type scale, sentence case, tabular numerals.
-  const digital = (text: string, sub?: string, size: '' | 'md' | 'sm' = ''): ReturnType<typeof h> =>
-    h(
-      'div',
-      { className: 'clock-center', style: { gap: 'var(--space-1)' } },
-      h('div', { className: `clock-readout ${size}`.trim() }, text),
-      sub ? h('div', { className: 'clock-sub' }, sub) : false
-    )
-
   // SBB / Mondaine railway clock — solid black hour + minute bars with flat
   // (square) ends, and the accent second hand: a thin stem ending in the
   // iconic disc (the dot is the tip — no stem protruding past it). No rounded

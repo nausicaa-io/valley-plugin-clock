@@ -479,9 +479,6 @@ export const CSS = `
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-.clock-btn-row--center {
-  justify-content: center;
-}
 /* Transport rows (stopwatch, pomodoro): the row owns the panel's width and the
    buttons split it, so a label swap (Reset⇄Lap, Start⇄Stop) can never reflow
    them. */
@@ -757,10 +754,6 @@ export const CSS = `
 }
 .clock-select.grow {
   flex: 1;
-}
-.clock-select--compact {
-  flex: 0 1 150px;
-  min-width: 0;
 }
 
 /* ---- City search (world clock) ------------------------------------------ */
