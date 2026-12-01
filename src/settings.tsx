@@ -28,7 +28,6 @@ export function createClockSettings(api: ValleyPluginApi, store: ClockStore, { w
     const [presetRows, setPresetRows] = React.useState(() => timerPresetEntries(api.settings.get()).map(({ duration: saved, name }, id) => ({ id, name, saved: saved as string | null, ...splitDuration(parseDuration(saved)), error: '' })))
     const nextPresetId = React.useRef(presetRows.length)
     const presetList = React.useRef<HTMLDivElement>(null)
-    const [soundError, setSoundError] = React.useState('')
     const [pomoDetail, setPomoDetail] = React.useState<string | null>(() =>
       sec === 'pomodoro' ? store.state.pomoSettingsProfileId : null
     )
@@ -156,10 +155,6 @@ export function createClockSettings(api: ValleyPluginApi, store: ClockStore, { w
           store.soundOptions(),
           'beep'
         ),
-        row(uiText('sounds.folder'), uiText('sounds.folderDescription'), h(Button, {
-          onClick: () => { void api.backend.call('sounds.reveal').catch(() => setSoundError(uiText('sounds.unavailable'))) }
-        }, uiText('sounds.openFolder'))),
-        soundError && h('div', { role: 'alert' }, soundError),
         numberRow(uiText('auto.d913b34a7c13'), 'alarmSnooze', 9)
       )
     }

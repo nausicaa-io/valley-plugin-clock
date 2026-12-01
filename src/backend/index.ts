@@ -62,8 +62,7 @@ export function register(api: PluginBackendApi): () => Promise<void> {
       if (!isSoundId(id) || typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0 || offset > 128 * 1024 * 1024) throw new Error('Invalid sound request')
       const root = await open()
       return api.storage.readBytes({ ...root, path: id.startsWith('file:') ? id.slice(5) : `${id}.wav` }, { offset, maxBytes: 192 * 1024 })
-    }),
-    api.rpc.handle('sounds.reveal', async () => { await api.storage.reveal(await open()) })
+    })
   ]
   return async () => { await offWorkflow(); offs.forEach(off => off()); const root = await folder?.catch(() => undefined); if (root) await api.storage.close(root.handle) }
 }
