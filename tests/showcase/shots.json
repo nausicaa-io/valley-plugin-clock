@@ -1,0 +1,77 @@
+{
+  "realm": "preview",
+  "viewport": {
+    "width": 1600,
+    "height": 1000,
+    "deviceScaleFactor": 1
+  },
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "shots": [
+    {
+      "name": "world",
+      "alt": "The Clock panel beside a meeting note: an analog face and the time in six cities with the day and the offset",
+      "steps": [
+        "key:Escape",
+        "cmd:file:open|{\"path\":\"Meetings/Launch call plan.md\"}",
+        "right:clock",
+        "close:right",
+        "drag:.right-sidebar-resizer|1180",
+        "trycmd:clock:mode|{\"mode\":\"clock\"}",
+        "eval:(()=>{let n=0;for(const e of document.querySelectorAll('.workspace-leaf-content *, main *')){if(e.scrollTop>0&&!e.closest('.right-sidebar, [class*=right-sidebar]')){e.scrollTop=0;n++}}return n})()",
+        "wait:500"
+      ]
+    },
+    {
+      "name": "timers",
+      "alt": "Three named timers in the Clock panel, two running and one paused, below the preset buttons",
+      "steps": [
+        "key:Escape",
+        "cmd:file:open|{\"path\":\"Studio/Print shop day.md\"}",
+        "right:clock",
+        "close:right",
+        "drag:.right-sidebar-resizer|1180",
+        "trycmd:clock:mode|{\"mode\":\"timer\"}",
+        "trycmd:clock:timer-resume|{\"id\":\"ink-drying\"}",
+        "trycmd:clock:timer-resume|{\"id\":\"call-prep\"}"
+      ]
+    },
+    {
+      "name": "pomodoro",
+      "alt": "A running Pomodoro focus session, session 3 of 4 of the Writing profile, beside a draft",
+      "steps": [
+        "key:Escape",
+        "cmd:file:open|{\"path\":\"Studio/Writing/Harbor case study.md\"}",
+        "right:clock",
+        "close:right",
+        "drag:.right-sidebar-resizer|1180",
+        "trycmd:clock:mode|{\"mode\":\"pomodoro\"}",
+        "trycmd:clock:pomodoro-start"
+      ]
+    },
+    {
+      "name": "alarms",
+      "alt": "Four alarms with their repeat days, one switched off, beside the studio's weekly routines",
+      "steps": [
+        "key:Escape",
+        "cmd:file:open|{\"path\":\"Studio/Studio routines.md\"}",
+        "right:clock",
+        "close:right",
+        "drag:.right-sidebar-resizer|1180",
+        "trycmd:clock:mode|{\"mode\":\"alarm\"}"
+      ]
+    },
+    {
+      "name": "codeblock",
+      "alt": "Clock code blocks in a note: a countdown to the launch, a timer button and a world clock",
+      "steps": [
+        "key:Escape",
+        "cmd:file:open|{\"path\":\"Studio/Harbor launch.md\"}",
+        "close:",
+        "wait:4000"
+      ]
+    }
+  ]
+}
