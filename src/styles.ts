@@ -533,11 +533,11 @@ export const CSS = `
 .clock-btn--primary {
   border: none;
   background: var(--accent-color);
-  color: #fff;
+  color: var(--accent-button-text, #fff);
 }
 .clock-btn--primary:hover:not(:disabled) {
   background: var(--accent-color);
-  color: #fff;
+  color: var(--accent-button-text, #fff);
   opacity: 0.9;
 }
 .clock-btn:disabled {
@@ -859,7 +859,7 @@ export const CSS = `
 .clock-day-btn.on {
   background: var(--accent-color);
   border-color: transparent;
-  color: #fff;
+  color: var(--accent-button-text, #fff);
 }
 
 /* ---- Toggle switch (panel-local; see file header) ----------------------- */

@@ -518,11 +518,11 @@ var Yt={"auto.03485170c086":"Long Break","auto.04f6b3ea183e":"Clock","auto.091f8
 .clock-btn--primary {
   border: none;
   background: var(--accent-color);
-  color: #fff;
+  color: var(--accent-button-text, #fff);
 }
 .clock-btn--primary:hover:not(:disabled) {
   background: var(--accent-color);
-  color: #fff;
+  color: var(--accent-button-text, #fff);
   opacity: 0.9;
 }
 .clock-btn:disabled {
@@ -844,7 +844,7 @@ var Yt={"auto.03485170c086":"Long Break","auto.04f6b3ea183e":"Clock","auto.091f8
 .clock-day-btn.on {
   background: var(--accent-color);
   border-color: transparent;
-  color: #fff;
+  color: var(--accent-button-text, #fff);
 }
 
 /* ---- Toggle switch (panel-local; see file header) ----------------------- */
