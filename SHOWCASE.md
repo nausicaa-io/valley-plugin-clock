@@ -1,5 +1,7 @@
 # Clock
 
+## Every kind of clock in one panel
+
 Keep the time in other cities, your alarms, several timers, a stopwatch and Pomodoro sessions in one panel beside your notes, and put clocks and countdowns into a note.
 
 ![The Clock panel beside a meeting note: an analog face and the time in six cities with the day and the offset](gallery/dark/world.png)
