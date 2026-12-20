@@ -1,0 +1,39 @@
+name: Community release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: community-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release the manifest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(jq -r .id manifest.json)
+          version=$(jq -r .version manifest.json)
+          name=$(jq -r .name manifest.json)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released; bump the version in manifest.json to publish a new one."
+            exit 0
+          fi
+          archive="$RUNNER_TEMP/$id-$version.zip"
+          git ls-files | grep -Ev '(^|/)\.' | zip -q -X -D "$archive" -@
+          gh release create "$tag" "$archive" --target "$GITHUB_SHA" --title "$name $version" --generate-notes
+      - name: Tell Valley Community
+        if: always()
+        env:
+          VALLEY_COMMUNITY_URL: ${{ vars.VALLEY_COMMUNITY_URL }}
+        run: curl -fsS -X POST "${VALLEY_COMMUNITY_URL:-https://www.getvalley.app}/api/community/v1/repositories/$GITHUB_REPOSITORY/sync" || true
